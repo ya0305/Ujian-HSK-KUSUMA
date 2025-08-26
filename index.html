@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Ujian Online</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden; /* Mencegah scroll untuk keamanan */
+        }
+
+        /* ===== CONTAINER UTAMA UJIAN ===== */
+        .exam-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+
+        /* ===== HEADER DENGAN TIMER DAN INFO ===== */
+        .exam-header {
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+            position: relative;
+        }
+
+        .exam-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .exam-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .exam-subtitle {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        /* ===== TIMER DISPLAY ===== */
+        .timer-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .timer {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .timer-icon {
+            font-size: 20px;
+        }
+
+        /* ===== STATUS INDICATOR ===== */
+        .status-indicator {
+            background: #27ae60;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* ===== GOOGLE FORM CONTAINER ===== */
+        .form-container {
+            flex: 1;
+            width: 100%;
+            height: calc(100vh - 80px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ===== IFRAME GOOGLE FORM ===== */
+        .google-form-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+
+        /* ===== OVERLAY PROTEKSI ===== */
+        .protection-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            z-index: 10;
+            pointer-events: none; /* Membiarkan interaksi dengan form */
+        }
+
+        /* ===== WARNING MODAL ===== */
+        .warning-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(220, 53, 69, 0.95);
+            z-index: 9999;
+            color: white;
+        }
+
+        .warning-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            padding: 30px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .warning-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        .warning-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .warning-text {
+            font-size: 16px;
+            margin-bottom: 25px;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+
+        .warning-button {
+            background: white;
+            color: #dc3545;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        .warning-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 255, 255, 0.3);
+        }
+
+        /* ===== FULLSCREEN WARNING ===== */
+        .fullscreen-warning {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            flex-direction: column;
+            gap: 30px;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .fullscreen-warning-icon {
+            font-size: 80px;
+            animation: bounce 2s infinite;
+        }
+
+        .fullscreen-warning-title {
+            font-size: 32px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+
+        .fullscreen-warning-text {
+            font-size: 18px;
+            line-height: 1.6;
+            max-width: 500px;
+        }
+
+        /* ===== LOADING SCREEN ===== */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9998;
+            color: white;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .loading-text {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ===== RESPONSIVE DESIGN ===== */
+        @media (max-width: 768px) {
+            .exam-header {
+                padding: 12px 15px;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            
+            .exam-title {
+                font-size: 18px;
+            }
+            
+            .timer {
+                padding: 8px 15px;
+                font-size: 16px;
+            }
+            
+            .timer-container {
+                gap: 10px;
+            }
+            
+            .fullscreen-warning-title {
+                font-size: 24px;
+            }
+            
+            .fullscreen-warning-text {
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .exam-header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .timer-container {
+                justify-content: center;
+            }
+        }
+
+        /* ===== SECURITY STYLES ===== */
+        /* Mencegah highlight text */
+        * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        /* Memungkinkan input pada form */
+        input, textarea, select {
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
+        }
+    </style>
+</head>
+<body>
+    <!-- ===== LOADING SCREEN ===== -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Mempersiapkan Ujian...</div>
+    </div>
+
+    <!-- ===== FULLSCREEN WARNING ===== -->
+    <div class="fullscreen-warning" id="fullscreenWarning">
+        <div class="fullscreen-warning-icon">🔒</div>
+        <div class="fullscreen-warning-title">Mode Layar Penuh Diperlukan!</div>
+        <div class="fullscreen-warning-text">
+            Ujian harus dijalankan dalam mode layar penuh untuk keamanan.<br>
+            Sistem akan otomatis masuk mode layar penuh dalam beberapa detik...
+        </div>
+    </div>
+
+    <!-- ===== WARNING MODAL ===== -->
+    <div class="warning-modal" id="warningModal">
+        <div class="warning-content">
+            <div class="warning-icon">⚠️</div>
+            <div class="warning-title">Peringatan Keamanan!</div>
+            <div class="warning-text">
+                Anda mencoba melakukan tindakan yang tidak diperbolehkan selama ujian berlangsung!
+            </div>
+            <button class="warning-button" onclick="closeWarning()">Kembali ke Ujian</button>
+        </div>
+    </div>
+
+    <!-- ===== CONTAINER UTAMA UJIAN ===== -->
+    <div class="exam-container" id="examContainer" style="display: none;">
+        <!-- ===== HEADER DENGAN TIMER ===== -->
+        <div class="exam-header">
+            <div class="exam-info">
+                <h1 class="exam-title" id="examTitle">Ujian Matematika Semester 1</h1>
+                <div class="exam-subtitle" id="examSubtitle">Kelas X - SMA Negeri 1</div>
+            </div>
+            <div class="timer-container">
+                <div class="status-indicator" id="statusIndicator">Ujian Aktif</div>
+                <div class="timer" id="timer">
+                    <span class="timer-icon">⏰</span>
+                    <span id="timerDisplay">60:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== GOOGLE FORM CONTAINER ===== -->
+        <div class="form-container">
+            <!-- ===== GANTI URL GOOGLE FORM DI SINI ===== -->
+            <iframe 
+                class="google-form-iframe" 
+                id="googleFormIframe"
+                src="https://docs.google.com/forms/d/e/1FAIpQLSfUbsIWpYyWydQ2DLIrey7nzau05c-EXBWzAlDcgU1bd-OLTg/viewform?embedded=true";
+                frameborder="0" 
+                marginheight="0" 
+                marginwidth="0">
+                Loading...
+            </iframe>
+            
+            <!-- ===== OVERLAY PROTEKSI (OPSIONAL) ===== -->
+            <!-- <div class="protection-overlay"></div> -->
+        </div>
+    </div>
+
+    <script>
+        // ===== KONFIGURASI UJIAN =====
+        const EXAM_CONFIG = {
+            // GANTI PENGATURAN INI SESUAI KEBUTUHAN
+            duration: 3600,        // Durasi ujian dalam detik (3600 = 60 menit)
+            title: "Ujian Mandarin HSK 1",     // Judul ujian
+            subtitle: "Kusuma 汉语水平考试",       // Subtitle ujian
+            googleFormUrl: "https://docs.google.com/forms/d/e/1FAIpQLSfUbsIWpYyWydQ2DLIrey7nzau05c-EXBWzAlDcgU1bd-OLTg/viewform?embedded=true",
+            autoSubmitEnabled: true,    // Auto submit saat waktu habis
+            strictMode: true           // Mode ketat (blokir semua shortcut)
+        };
+
+        // ===== VARIABEL GLOBAL =====
+        let timeLeft = EXAM_CONFIG.duration;
+        let examStarted = false;
+        let timerInterval;
+        let warningCount = 0;
+        let maxWarnings = 3;
+
+        // ===== FUNGSI FULLSCREEN =====
+        // Fungsi untuk masuk ke mode fullscreen
+        function enterFullscreen() {
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen();
+            } else if (elem.webkitRequestFullscreen) { // Safari
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) { // IE11
+                elem.msRequestFullscreen();
+            } else if (elem.mozRequestFullScreen) { // Firefox
+                elem.mozRequestFullScreen();
+            }
+        }
+
+        // Fungsi untuk mengecek apakah sedang dalam mode fullscreen
+        function isFullscreen() {
+            return document.fullscreenElement || 
+                   document.webkitFullscreenElement || 
+                   document.msFullscreenElement ||
+                   document.mozFullScreenElement;
+        }
+
+        // ===== FUNGSI TIMER =====
+        // Fungsi untuk memformat waktu menjadi MM:SS
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+
+        // Fungsi untuk memulai timer
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerDisplay').textContent = formatTime(timeLeft);
+                
+                // Ubah warna timer saat waktu tinggal sedikit
+                const timerElement = document.getElementById('timer');
+                if (timeLeft <= 300) { // 5 menit terakhir
+                    timerElement.style.background = 'linear-gradient(45deg, #ff4757, #ff3742)';
+                    timerElement.style.animation = 'pulse 1s infinite';
+                }
+                
+                // Auto submit saat waktu habis
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeUp();
+                }
+            }, 1000);
+        }
+
+        // ===== FUNGSI PENANGANAN WAKTU HABIS =====
+        function handleTimeUp() {
+            document.getElementById('statusIndicator').textContent = 'Waktu Habis';
+            document.getElementById('statusIndicator').style.background = '#e74c3c';
+            
+            alert('Waktu ujian telah habis! Pastikan jawaban Anda sudah tersimpan di Google Form.');
+            
+            if (EXAM_CONFIG.autoSubmitEnabled) {
+                // Coba submit form otomatis (mungkin tidak selalu berhasil karena keterbatasan iframe)
+                try {
+                    const iframe = document.getElementById('googleFormIframe');
+                    // Opsi 1: Reload form untuk menyimpan draft
+                    iframe.src = iframe.src;
+                } catch (e) {
+                    console.log('Auto submit gagal');
+                }
+            }
+            
+            // Keluar dari fullscreen setelah ujian selesai
+            setTimeout(() => {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }, 3000);
+        }
+
+        // ===== FUNGSI WARNING =====
+        function showWarning(message = "Anda mencoba melakukan tindakan yang tidak diperbolehkan selama ujian berlangsung!") {
+            warningCount++;
+            document.querySelector('.warning-text').textContent = 
+                message + ` (Peringatan ${warningCount}/${maxWarnings})`;
+            document.getElementById('warningModal').style.display = 'block';
+            
+            // Jika peringatan sudah mencapai batas maksimal
+            if (warningCount >= maxWarnings) {
+                setTimeout(() => {
+                    alert('Terlalu banyak pelanggaran! Ujian akan dihentikan.');
+                    handleTimeUp();
+                }, 2000);
+            }
+        }
+
+        function closeWarning() {
+            document.getElementById('warningModal').style.display = 'none';
+            enterFullscreen();
+        }
+
+        // ===== FUNGSI INISIALISASI =====
+        function initializeExam() {
+            // Set judul dan subtitle
+            document.getElementById('examTitle').textContent = EXAM_CONFIG.title;
+            document.getElementById('examSubtitle').textContent = EXAM_CONFIG.subtitle;
+            
+            // Set Google Form URL
+            document.getElementById('googleFormIframe').src = EXAM_CONFIG.googleFormUrl;
+            
+            // Set timer display
+            document.getElementById('timerDisplay').textContent = formatTime(timeLeft);
+            
+            // Sembunyikan loading screen dan tampilkan ujian
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('examContainer').style.display = 'flex';
+                
+                // Mulai fullscreen dan timer setelah 2 detik
+                setTimeout(() => {
+                    enterFullscreen();
+                    startTimer();
+                    examStarted = true;
+                }, 2000);
+            }, 3000);
+        }
+
+        // ===== EVENT LISTENERS =====
+        // Event ketika halaman dimuat
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Sistem Ujian Dimuat');
+            initializeExam();
+        });
+
+        // Event untuk mendeteksi perubahan fullscreen
+        document.addEventListener('fullscreenchange', function() {
+            handleFullscreenChange();
+        });
+
+        document.addEventListener('webkitfullscreenchange', function() {
+            handleFullscreenChange();
+        });
+
+        document.addEventListener('mozfullscreenchange', function() {
+            handleFullscreenChange();
+        });
+
+        function handleFullscreenChange() {
+            if (!isFullscreen() && examStarted) {
+                document.getElementById('fullscreenWarning').style.display = 'flex';
+                showWarning("Anda mencoba keluar dari mode layar penuh!");
+                
+                // Paksa kembali ke fullscreen setelah 3 detik
+                setTimeout(() => {
+                    enterFullscreen();
+                    document.getElementById('fullscreenWarning').style.display = 'none';
+                }, 3000);
+            } else {
+                document.getElementById('fullscreenWarning').style.display = 'none';
+            }
+        }
+
+        // ===== SISTEM KEAMANAN =====
+        // Mencegah klik kanan
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            if (examStarted) showWarning("Klik kanan tidak diperbolehkan!");
+        });
+
+        // Mencegah shortcut keyboard berbahaya
+        document.addEventListener('keydown', function(e) {
+            if (!EXAM_CONFIG.strictMode) return;
+            
+            const forbiddenKeys = [
+                'F12',         // Developer Tools
+                'F11',         // Fullscreen toggle
+                'F5',          // Refresh
+                'Tab'          // Tab navigation
+            ];
+            
+            // Blokir Ctrl + kombinasi lainnya
+            if (e.ctrlKey) {
+                const forbiddenCtrlKeys = [
+                    'a', 'c', 'v', 'x',      // Select all, Copy, Paste, Cut
+                    's', 'p', 'u',           // Save, Print, View source
+                    'i', 'j', 'k',           // Developer tools, Console
+                    'r', 'h', 'l',           // Refresh, History, Location
+                    't', 'w', 'n'            // New tab, Close tab, New window
+                ];
+                
+                if (forbiddenCtrlKeys.includes(e.key.toLowerCase()) || e.shiftKey) {
+                    e.preventDefault();
+                    if (examStarted) showWarning(`Shortcut Ctrl+${e.key.toUpperCase()} tidak diperbolehkan!`);
+                    return;
+                }
+            }
+            
+            // Blokir Alt + kombinasi
+            if (e.altKey) {
+                e.preventDefault();
+                if (examStarted) showWarning("Shortcut Alt tidak diperbolehkan!");
+                return;
+            }
+            
+            // Blokir tombol tertentu
+            if (forbiddenKeys.includes(e.key)) {
+                e.preventDefault();
+                if (examStarted) showWarning(`Tombol ${e.key} tidak diperbolehkan!`);
+                return;
+            }
+            
+            // Blokir ESC untuk mencegah keluar fullscreen
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                if (examStarted) showWarning("Tombol ESC tidak diperbolehkan!");
+                return;
+            }
+        });
+
+        // Deteksi perpindahan tab/window
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden && examStarted) {
+                showWarning("Perpindahan tab/window tidak diperbolehkan!");
+            }
+        });
+
+        // Mencegah keluar dari halaman
+        window.addEventListener('beforeunload', function(e) {
+            if (examStarted && timeLeft > 0) {
+                e.preventDefault();
+                e.returnValue = 'Ujian masih berlangsung. Yakin ingin keluar?';
+                return 'Ujian masih berlangsung. Yakin ingin keluar?';
+            }
+        });
+
+        // Mencegah zoom dengan mouse wheel
+        document.addEventListener('wheel', function(e) {
+            if (e.ctrlKey) {
+                e.preventDefault();
+                if (examStarted) showWarning("Zoom tidak diperbolehkan!");
+            }
+        }, { passive: false });
+
+        // Mencegah touch zoom di mobile
+        let touchStartDistance = 0;
+        document.addEventListener('touchstart', function(e) {
+            if (e.touches.length === 2) {
+                touchStartDistance = Math.hypot(
+                    e.touches[0].pageX - e.touches[1].pageX,
+                    e.touches[0].pageY - e.touches[1].pageY
+                );
+            }
+        });
+
+        document.addEventListener('touchmove', function(e) {
+            if (e.touches.length === 2) {
+                const currentDistance = Math.hypot(
+                    e.touches[0].pageX - e.touches[1].pageX,
+                    e.touches[0].pageY - e.touches[1].pageY
+                );
+                
+                if (Math.abs(currentDistance - touchStartDistance) > 50) {
+                    e.preventDefault();
+                    if (examStarted) showWarning("Zoom dengan jari tidak diperbolehkan!");
+                }
+            }
+        }, { passive: false });
+
+        // Mencegah double tap zoom
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(e) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        // Mencegah drag and drop
+        document.addEventListener('dragstart', function(e) {
+            e.preventDefault();
+        });
+
+        // ===== FUNGSI UTILITAS =====
+        // Fungsi untuk log aktivitas (opsional untuk monitoring)
+        function logActivity(action) {
+            console.log(`[${new Date().toISOString()}] ${action}`);
+            // Di sini Anda bisa mengirim log ke server jika diperlukan
+        }
+
+        // Event untuk log saat ujian dimulai
+        window.addEventListener('load', function() {
+            logActivity('Halaman ujian dimuat');
+        });
+
+        // Log saat ujian benar-benar dimulai
+        function logExamStart() {
+            logActivity('Ujian dimulai - Timer aktif');
+        }
+
+        // Panggil logExamStart saat timer mulai
+        setTimeout(() => {
+            if (examStarted) logExamStart();
+        }, 5000);
+    </script>
+</body>
+</html> 
